@@ -289,7 +289,7 @@ function MigratablePlugins:scan(progress, retryFailed)
     else
       local deviceRole = plugin.isInstrument and 'instrument' or 'audioFX'
       local target = Vst3Migration:findInstalledTarget(vst2Info.id, { vst2Info.name, plugin.name, plugin.identifier },
-        deviceRole)
+        deviceRole, vst2Info.countParameters)
       if (target ~= nil) then
         table.insert(rows, { plugin = plugin, target = target, deviceRole = deviceRole })
       end

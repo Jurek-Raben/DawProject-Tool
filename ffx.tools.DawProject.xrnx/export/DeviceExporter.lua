@@ -246,7 +246,7 @@ end
 function DeviceExporter:addMigratedVst3DeviceObj(devicesObj, device, pluginInfo, chunkData, attr, enabledAttr,
                                                  deviceSavePath, parameterIdPrefix, deviceRole, trackIndex)
   local target = Vst3Migration:findInstalledTarget(pluginInfo['id'],
-    { pluginInfo['name'], device.short_name, device.name }, deviceRole)
+    { pluginInfo['name'], device.short_name, device.name }, deviceRole, pluginInfo['countParameters'])
   if (target == nil) then
     return false
   end

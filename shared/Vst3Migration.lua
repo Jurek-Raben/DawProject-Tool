@@ -246,7 +246,8 @@ end
 -- Returns the installed compatible VST3 plugin as { classId, replacedClassId, scheme }, or nil.
 -- The replaced class id names the VST2 plugin for the VST3 plugin, in the Steinberg scheme it is the same.
 -- The names only decide, if several VST3 plugins match the VST2 id.
-function Vst3Migration:findInstalledTarget(vst2Id, pluginNames, deviceRole)
+-- vst2ParameterCount is optional, it helps to remap the parameters, see remapByNames.
+function Vst3Migration:findInstalledTarget(vst2Id, pluginNames, deviceRole, vst2ParameterCount)
   if (type(vst2Id) ~= 'number') then
     return nil
   end
@@ -254,7 +255,12 @@ function Vst3Migration:findInstalledTarget(vst2Id, pluginNames, deviceRole)
   for _, scheme in ipairs(SCHEMES) do
     local classId, replacedClassId = scheme.findClassId(vst2Id, pluginNames, installedClassIds)
     if (classId ~= nil) then
-      return { classId = classId, replacedClassId = replacedClassId or classId, scheme = scheme }
+      return {
+        classId = classId,
+        replacedClassId = replacedClassId or classId,
+        scheme = scheme,
+        vst2ParameterCount = tonumber(vst2ParameterCount),
+      }
     end
   end
   return nil
@@ -336,14 +342,35 @@ local function areSimilarNames(vst2Name, vst3Name)
   return #shortName >= MIN_SHORTENED_NAME_LENGTH and string.sub(longName, 1, #shortName) == shortName
 end
 
+-- Whether the VST3 version keeps the parameter layout of the VST2 version: its first parameters have the
+-- VST2 indices as ids and as indices, for all the VST2 parameters (e.g. Zebra2, whose VST2 names have a prefix
+-- like 'PCore: ', which the VST3 names don't have)
+local function keepsVst2Indices(parameters, vst2ParameterCount)
+  if (vst2ParameterCount == nil or vst2ParameterCount <= 0 or #parameters < vst2ParameterCount) then
+    return false
+  end
+  local indexById = {}
+  for _, parameter in ipairs(parameters) do
+    indexById[parameter.id] = parameter.index
+  end
+  for index = 0, vst2ParameterCount - 1 do
+    if (indexById[index] ~= index) then
+      return false
+    end
+  end
+  return true
+end
+
 -- Many VST3 versions use the VST2 index as parameter id, and keep the names of the parameters:
---  1. the parameter with the old index as id is used, if its name is similar
+--  1. the parameter with the old index as id is used, if its name is similar, or if the VST3 version
+--     keeps the layout of all the VST2 parameters
 --  2. otherwise the only parameter with the same name is used
 local function remapByNames(filePath, target, oldParameters, newParameterIds)
   local parameters, problem = readVst3Parameters(filePath, target.classId)
   if (parameters == nil) then
     return problem
   end
+  local isSameLayout = keepsVst2Indices(parameters, target.vst2ParameterCount)
 
   local namesById = {}
   local idsByName = {}
@@ -357,7 +384,8 @@ local function remapByNames(filePath, target, oldParameters, newParameterIds)
   for _, oldParameter in ipairs(oldParameters) do
     if (newParameterIds[oldParameter.id] == nil) then
       local oldName = normalizeParameterName(oldParameter.name)
-      if (namesById[oldParameter.id] ~= nil and areSimilarNames(oldName, namesById[oldParameter.id])) then
+      if (namesById[oldParameter.id] ~= nil and
+            (isSameLayout or areSimilarNames(oldName, namesById[oldParameter.id]))) then
         newParameterIds[oldParameter.id] = oldParameter.id
       elseif (idsByName[oldName]) then
         newParameterIds[oldParameter.id] = idsByName[oldName]

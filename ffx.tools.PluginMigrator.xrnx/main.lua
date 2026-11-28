@@ -576,7 +576,7 @@ function PluginMigrator:migrate(device, deviceRole)
   end
 
   local target = Vst3Migration:findInstalledTarget(pluginInfo['id'],
-    { pluginInfo['name'], device.short_name, device.name }, deviceRole)
+    { pluginInfo['name'], device.short_name, device.name }, deviceRole, pluginInfo['countParameters'])
   if (target == nil) then
     local hint = ''
     if (not PluginMigrationData:exists()) then
