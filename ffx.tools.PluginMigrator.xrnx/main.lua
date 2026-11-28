@@ -293,7 +293,8 @@ function PluginMigrator:migrateEffect(device, pluginInfo, target)
     renoise.app():show_warning('The state of ' .. device.name .. ' could not be read.')
     return
   end
-  local presetData = Vst3Migration:createPresetData(target, pluginInfo, Helpers:base64ToString(chunk))
+  local presetData = Vst3Migration:createPresetData(target, pluginInfo, Helpers:base64ToString(chunk),
+    DeviceHelpers:getParameterChunkType(device), tonumber(DeviceHelpers:getActivePresetDataContent(device, 'ActiveProgram')))
   local devicePath = Vst3Migration:getDevicePath(target, 'audioFX')
   local oldParameters = findAutomatedParameters(device)
   local metaLinks, unknownMetaLabels = findMetaLinks(device, trackIndex, deviceIndex)
@@ -508,7 +509,8 @@ function PluginMigrator:migrateInstrument(device, pluginInfo, target)
     renoise.app():show_warning('The state of ' .. device.name .. ' could not be read.')
     return
   end
-  local presetData = Vst3Migration:createPresetData(target, pluginInfo, Helpers:base64ToString(chunk))
+  local presetData = Vst3Migration:createPresetData(target, pluginInfo, Helpers:base64ToString(chunk),
+    DeviceHelpers:getParameterChunkType(device), tonumber(DeviceHelpers:getActivePresetDataContent(device, 'ActiveProgram')))
   local devicePath = Vst3Migration:getDevicePath(target, 'instrument')
   local deviceName = device.name
 

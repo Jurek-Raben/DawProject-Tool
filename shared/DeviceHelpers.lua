@@ -40,9 +40,128 @@ function DeviceHelpers:getActivePresetDataContent(device, nodeName)
   return nil
 end
 
+-- 'Chunk' (opaque state of the plugin) or 'ParameterBag' (the parameter values, Renoise reads them itself,
+-- if the plugin has no chunk), or nil
+function DeviceHelpers:getParameterChunkType(device)
+  return self:getActivePresetDataContent(device, 'ParameterChunkType')
+end
+
+-- The class id in the header of a .vstpreset ('VST3', version, 32 hex chars), upper case, or nil
+function DeviceHelpers:getVst3PresetClassId(data)
+  if (type(data) ~= 'string' or string.sub(data, 1, 4) ~= 'VST3') then
+    return nil
+  end
+  local classId = string.sub(data, 9, 40)
+  if (not string.match(classId, '^%x+$') or #classId ~= 32) then
+    return nil
+  end
+  return string.upper(classId)
+end
+
+local VST2_PROGRAM_NAME_LENGTH = 28
+
+local function readIntLE(data, offset)
+  local b1, b2, b3, b4 = string.byte(data, offset, offset + 3)
+  if (b4 == nil) then
+    return nil
+  end
+  local value = b1 + b2 * 0x100 + b3 * 0x10000 + b4 * 0x1000000
+  return (value >= 0x80000000) and (value - 0x100000000) or value
+end
+
+-- The parameter bag of Renoise, as { programs = { { name, values } } }, the values as 4 byte big endian floats.
+-- The layout (all little endian): version, program count, parameter count, then per program the name length,
+-- the name in UTF-16 and the parameter values as floats. Returns nil, if the data doesn't match.
+function DeviceHelpers:parseParameterBag(data)
+  local programCount = readIntLE(data, 5)
+  local parameterCount = readIntLE(data, 9)
+  if (readIntLE(data, 1) ~= 1 or programCount == nil or programCount < 1 or parameterCount == nil or
+        parameterCount < 0) then
+    return nil
+  end
+  local programs = {}
+  local offset = 13
+  for _ = 1, programCount do
+    local nameLength = readIntLE(data, offset)
+    if (nameLength == nil or nameLength < 0) then
+      return nil
+    end
+    offset = offset + 4
+    local nameChars = {}
+    for i = 0, nameLength - 1 do
+      local low, high = string.byte(data, offset + i * 2, offset + i * 2 + 1)
+      if (high == nil) then
+        return nil
+      end
+      table.insert(nameChars, (high == 0 and low >= 32 and low < 127) and string.char(low) or '?')
+    end
+    offset = offset + nameLength * 2
+    local values = {}
+    for i = 0, parameterCount - 1 do
+      local valueOffset = offset + i * 4
+      if (valueOffset + 3 > #data) then
+        return nil
+      end
+      table.insert(values, string.reverse(string.sub(data, valueOffset, valueOffset + 3)))
+    end
+    offset = offset + parameterCount * 4
+    table.insert(programs, { name = table.concat(nameChars), values = table.concat(values) })
+  end
+  if (offset ~= #data + 1) then
+    return nil
+  end
+  return { programs = programs, parameterCount = parameterCount }
+end
+
+-- A regular VST2 bank ('FxBk') of the parameter bag, with all its programs as 'FxCk'. Returns nil, if the
+-- parameter bag can't be read.
+local function convertParameterBagToVst2Bank(pluginInfo, data, currentProgram)
+  local bag = DeviceHelpers:parseParameterBag(data)
+  if (bag == nil) then
+    return nil
+  end
+  local programs = {}
+  for _, program in ipairs(bag.programs) do
+    local name = string.sub(program.name, 1, VST2_PROGRAM_NAME_LENGTH - 1)
+    local programContent = table.concat({
+      'FxCk',                                          -- regular program
+      Helpers:intToBinaryBE(1, 4),                     -- format version
+      Helpers:intToBinaryBE(pluginInfo.id, 4),         -- fx unique ID
+      Helpers:intToBinaryBE(pluginInfo.version or 0, 4), -- fx version
+      Helpers:intToBinaryBE(bag.parameterCount, 4),    -- number of parameters
+      name .. string.rep(string.char(0), VST2_PROGRAM_NAME_LENGTH - #name), -- program name, 28 bytes
+      program.values,                                  -- parameter values, big endian floats
+    })
+    table.insert(programs, 'CcnK' .. Helpers:intToBinaryBE(string.len(programContent), 4) .. programContent)
+  end
+  if (currentProgram == nil or currentProgram < 0 or currentProgram >= #programs) then
+    currentProgram = 0
+  end
+  local bankContent = table.concat({
+    'FxBk',                                          -- regular bank
+    Helpers:intToBinaryBE(2, 4),                     -- format version, 2 has the current program
+    Helpers:intToBinaryBE(pluginInfo.id, 4),         -- fx unique ID
+    Helpers:intToBinaryBE(pluginInfo.version or 0, 4), -- fx version
+    Helpers:intToBinaryBE(#programs, 4),             -- number of programs
+    Helpers:intToBinaryBE(currentProgram, 4),        -- current program
+    string.rep(string.char(0), 124),                 -- reserved, 124 bytes
+    table.concat(programs),
+  })
+  return 'CcnK' .. Helpers:intToBinaryBE(string.len(bankContent), 4) .. bankContent -- size excl. magic + byteSize
+end
+
 -- The parameter chunk of Renoise is the whole state of the plugin, so it is stored as bank (.fxb).
 -- As program (.fxp), hosts like Studio set it as program chunk, which some plugins reject.
-function DeviceHelpers:convertBinaryToVst2Bank(pluginInfo, data)
+-- A parameter bag is no state of the plugin, but the parameter values Renoise read, it becomes a regular bank.
+function DeviceHelpers:convertBinaryToVst2Bank(pluginInfo, data, chunkType, currentProgram)
+  if (chunkType == 'ParameterBag') then
+    local bank = convertParameterBagToVst2Bank(pluginInfo, data, currentProgram)
+    if (bank ~= nil) then
+      return bank
+    end
+    print('warning: the parameter bag of VST2 plugin ' .. tostring(pluginInfo.name) ..
+      ' has an unknown layout, it is stored as chunk')
+  end
   local bankContent = table.concat({
     'FBCh',                                          -- 'FxBk' (regular) or 'FBCh' (opaque chunk)
     Helpers:intToBinaryBE(2, 4),                     -- format version, 2 has the current program

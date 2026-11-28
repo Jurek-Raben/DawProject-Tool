@@ -62,8 +62,8 @@ function Vst3Migration:createMeldaClassId(vst2Id)
 end
 
 -- The state of the component and the controller, from the VST2 state
-local function createSteinbergState(pluginInfo, chunkData)
-  local state = DeviceHelpers:convertBinaryToVst2Bank(pluginInfo, chunkData)
+local function createSteinbergState(pluginInfo, chunkData, chunkType, currentProgram)
+  local state = DeviceHelpers:convertBinaryToVst2Bank(pluginInfo, chunkData, chunkType, currentProgram)
   if (USE_VSTW_HEADER) then
     state = 'VstW' .. Helpers:intToBinaryBE(VSTW_HEADER_SIZE, 4) .. Helpers:intToBinaryBE(VSTW_VERSION, 4) ..
         Helpers:intToBinaryBE(0, 4) -- not bypassed
@@ -453,9 +453,10 @@ function Vst3Migration:countVst2PluginsInSong()
   return count
 end
 
--- Creates the .vstpreset data for the VST3 plugin, with the state of the VST2 plugin
-function Vst3Migration:createPresetData(target, pluginInfo, chunkData)
-  local componentState, controllerState = target.scheme.createState(pluginInfo, chunkData)
+-- Creates the .vstpreset data for the VST3 plugin, with the state of the VST2 plugin.
+-- chunkType and currentProgram are the ones of Renoise, see DeviceHelpers:convertBinaryToVst2Bank.
+function Vst3Migration:createPresetData(target, pluginInfo, chunkData, chunkType, currentProgram)
+  local componentState, controllerState = target.scheme.createState(pluginInfo, chunkData, chunkType, currentProgram)
   local componentSize = string.len(componentState)
   local controllerSize = string.len(controllerState)
   local controllerOffset = VST3_HEADER_SIZE + componentSize

@@ -251,7 +251,8 @@ function DeviceExporter:addMigratedVst3DeviceObj(devicesObj, device, pluginInfo,
   local classId = target.classId
 
   local presetPath = "plugins/" .. deviceSavePath .. ".vstpreset"
-  Helpers:writeFile(TempDir .. "/" .. presetPath, Vst3Migration:createPresetData(target, pluginInfo, chunkData))
+  Helpers:writeFile(TempDir .. "/" .. presetPath, Vst3Migration:createPresetData(target, pluginInfo, chunkData,
+    DeviceHelpers:getParameterChunkType(device), tonumber(DeviceHelpers:getActivePresetDataContent(device, 'ActiveProgram'))))
   print('info: VST2 plugin ' .. device.name .. ' at track ' .. SongHelpers:getTrackLabel(trackIndex) ..
     ' is exported as its VST3 version ' .. classId .. ' (' .. target.scheme.name .. ' scheme)')
 
@@ -368,6 +369,8 @@ function DeviceExporter:addDeviceObj(devicesObj, device, deviceSavePath, paramet
     -- VST3
     if (self.config['exportVST3'] == true and string.find(device.device_path, "VST3/") ~= nil) then
       Helpers:writeFile(TempDir .. "/plugins/" .. deviceSavePath .. ".vstpreset", binParameterChunkData)
+      -- the identifier of Renoise can differ from the class id (e.g. A1StereoControl), the preset has the real one
+      attr.deviceID = DeviceHelpers:getVst3PresetClassId(binParameterChunkData) or attr.deviceID
       devicesObj[#devicesObj + 1] = {
         Vst3Plugin = {
           _attr = attr,
@@ -411,7 +414,9 @@ function DeviceExporter:addDeviceObj(devicesObj, device, deviceSavePath, paramet
           attr.deviceID = pluginInfo['id'] or attr.deviceID
           attr.deviceName = pluginInfo['name'] or attr.deviceName
           attr.deviceVendor = pluginInfo['vendor']
-          binParameterChunkData = DeviceHelpers:convertBinaryToVst2Bank(pluginInfo, binParameterChunkData)
+          binParameterChunkData = DeviceHelpers:convertBinaryToVst2Bank(pluginInfo, binParameterChunkData,
+            DeviceHelpers:getParameterChunkType(device),
+            tonumber(DeviceHelpers:getActivePresetDataContent(device, 'ActiveProgram')))
         else
           -- for now skip vst2 plugins with wrong id
           print('warning: VST2 plugin is missing in the export, since its id is unknown:', device.name)
