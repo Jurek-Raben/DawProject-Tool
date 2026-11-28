@@ -117,8 +117,20 @@ function SubstitutionDialog:createCompatibilityView(vb, vst2PluginCount, config,
     self:addMigrationRows(vb, compatibilityView, vst2PluginCount, config, onOptionChanged)
   end
   self:addCubaseRows(vb, compatibilityView, config, onOptionChanged)
+  self:addMRatioSendRows(vb, compatibilityView, config, onOptionChanged)
 
   return compatibilityView
+end
+
+-- Tracks fed by sidechain devices into their MRatio can become send tracks, see MRatioSidechainSends
+function SubstitutionDialog:addMRatioSendRows(vb, parentView, config, onOptionChanged)
+  local count = MRatioSidechainSends(config, true):countSendTargets()
+  parentView:add_child(self:createCompatibilityOptionRow(vb, 'interpretMRatioSidechainAsSend',
+    'MRatio sidechains', count .. 'x track', 'Send tracks', count > 0, config, onOptionChanged))
+  parentView:add_child(self:createHintRow(vb, {
+    'A track with a MRatio as first effect, fed by sidechain devices of other tracks, becomes',
+    'a send track without the MRatio. The sidechain devices become sends to it.',
+  }))
 end
 
 -- onToggled is called additionally to onOptionChanged, actionView is shown behind the option

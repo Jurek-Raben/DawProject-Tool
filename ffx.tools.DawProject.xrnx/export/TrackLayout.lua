@@ -14,6 +14,7 @@ local LANE_KEY_FACTOR = 1000
 function TrackLayout:__init(config, instrumentPools)
   self.config = config
   self.instrumentPools = instrumentPools
+  self.mratioSends = MRatioSidechainSends(config)
 end
 
 -- A track with multiple instruments is exported as group with one track per instrument

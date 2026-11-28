@@ -105,6 +105,9 @@ function TrackExporter:addTrackToStructure(track, targetObj, destinationChannelI
   }
 
   local sends = self:generateSendsForXML(track)
+  for _, send in ipairs(self.layout.mratioSends:generateSendsForXML(trackIndex)) do
+    table.insert(sends, send)
+  end
   if (#sends > 0) then
     _trackObj.Channel.Sends = {}
     _trackObj.Channel.Sends.Send = sends
@@ -138,6 +141,12 @@ function TrackExporter:addTrackToStructure(track, targetObj, destinationChannelI
   elseif (track.type == renoise.Track.TRACK_TYPE_MASTER) then
     _trackObj._attr['contentType'] = 'audio notes'
     _trackObj.Channel._attr['role'] = 'master'
+  end
+
+  -- a track fed by sidechain devices into its MRatio, see MRatioSidechainSends
+  if (not isGroup and self.layout.mratioSends:isSendTarget(trackIndex)) then
+    _trackObj._attr['contentType'] = 'audio'
+    _trackObj.Channel._attr['role'] = 'effect'
   end
 
   -- the headroom of the song belongs into the pre mixer plugin, without it into the volume of the channel

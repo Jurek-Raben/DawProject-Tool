@@ -60,7 +60,9 @@ function DeviceExporter:generateDevicesForXML(track)
       trackIndex .. '-no' .. deviceIndex .. '-' .. Helpers:prepareFilenameForXML(device.name))
     local parameterIdPrefix = 'paramid-' .. trackIndex .. '-' .. deviceIndex
     local substitution = self.substitutions:findDeviceSubstitution(device, trackIndex, deviceIndex)
-    if (substitution ~= nil) then
+    if (self.layout.mratioSends:isSkippedDevice(trackIndex, deviceIndex)) then
+      -- the MRatio of a send track only received the sidechain, which became a send
+    elseif (substitution ~= nil) then
       self:addSubstitutedDeviceObj(devicesObj, substitution, device.display_name .. ' pos ' .. deviceIndex,
         device.is_active, deviceSavePath, parameterIdPrefix, trackIndex)
     else

@@ -27,7 +27,8 @@ ToolConfig.defaults = {
   substituteEq10QFactor = 0,
   devMode = true,
   useVST2InfoTool = true,
-  useVST3InfoTool = true
+  useVST3InfoTool = true,
+  interpretMRatioSidechainAsSend = false,
 }
 
 ToolConfig.descriptions = {
@@ -45,6 +46,7 @@ ToolConfig.descriptions = {
   substituteEq10 = { type = "boolean", txt = "Export EQ 10 devices as plugin" },
   substituteCompressor = { type = "boolean", txt = "Export Compressor devices as plugin" },
   substituteBusCompressor = { type = "boolean", txt = "Export Bus Compressor devices as plugin" },
+  interpretMRatioSidechainAsSend = { type = "boolean", txt = "Interpret MRatio sidechain as send track" },
 }
 
 -- MeldaProduction has no plugins for Linux, see the substitution table

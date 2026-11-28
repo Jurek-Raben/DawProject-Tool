@@ -8,6 +8,7 @@
 -------------------------------------------------------------------------------
 
 require('export/PluginSubstitutions')
+require('export/MRatioSidechainSends')
 require('export/TrackLayout')
 require('export/AutomationExporter')
 require('export/DeviceExporter')
