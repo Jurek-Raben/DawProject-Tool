@@ -4,6 +4,14 @@ A daw project export tool (and later import maybe) for the Renoise DAW, starting
 
 Please also read my suggestions for the Renoise API below, the tool requires binary helper tools so far which provide required information that currently is not available through the Renoise API.
 
+## Download
+
+[Automatic release builds](https://github.com/Jurek-Raben/DawProject-Tool/releases)
+
+Each release contains the DAW Project Tool, the Plugin Migrator and the VST info helper tools as standalone command line tools, with one zip per platform.
+
+## Current progress
+
 #### Working so far
 
 - Auto converts Renoise sample instruments into Redux instances, to make it loadable in the target DAW
@@ -123,8 +131,6 @@ You can also run the health check of a helper tool manually, optionally with the
 
 To really load a plugin, leave out `--healthcheck`. If it works, the infos are printed as readable text. Otherwise you will see the actual error message. `--help` lists all commands and switches.
 
-The output format is chosen with `--output`: `text` (the default), `json` for formatted JSON, or `inline` for JSON in a single line between `@@VSTINFO_BEGIN@@` and `@@VSTINFO_END@@`. The Renoise tools use `inline`, since plugins may print to the console by themselves.
-
 The VST3 tool can also list the scales of the parameters, optionally after loading a preset. This is useful for adding a new plugin substitution. Plugins that create parameters depending on their state, like UVI Shade, need the preset. On other systems than macOS such a plugin might not finish loading the state.
 
 ```bash
@@ -180,6 +186,7 @@ If a plugin is not installed, it is displayed as not installed with a download b
 | EQ 10                             | UVI Shade, ZL Equalizer 2             | ZL Equalizer 2 | on      |
 | Compressor                        | ZL Compressor, MCompressor            | ZL Compressor  | off     |
 | Bus Compressor                    | ZL Compressor, MCompressor            | ZL Compressor  | off     |
+| Local send track workaround       | MRatio                                | -              | off     |
 
 All of them are VST3 plugins, available from [MeldaProduction](https://www.meldaproduction.com/downloads), [UVI](https://www.uvi.net/shade) and [ZL Audio](https://zl-audio.github.io/plugins). The table above is defined in `export/SubstitutionTable.lua`.
 
@@ -236,19 +243,13 @@ The release packages of this Renoise tool **contain pre-built binaries of the VS
 
 So I am not responsible for any damage these binaries could do to your system and your data. Use at your own risk! However, the binaries appear to behave normally here.
 
-## Download
-
-[Automatic release builds](https://github.com/Jurek-Raben/DawProject-Tool/releases)
-
-Each release contains the DAW Project Tool, the Plugin Migrator and the VST info helper tools as standalone command line tools, with one zip per platform.
-
 ## DAW specific workarounds
 
 Bitwig loads all the exports just fine, just like it should be. Fender Studio 8 / Studio One 7.2+ loads VST2 and VST3, but loses the automation of AudioUnits. Cubase 15/16 loads the exports with the options described in [DAW compatibility](#daw-compatibility).
 
 ## Development insights
 
-#### This can't work using API only, due to the API limitations
+#### This can't work using Renoise-API only, due to the API limitations
 
 - VST2/AU preset generation/export. Renoise does not provide any way to get the .fxp / .aupreset data. The device.active_preset data only contains the individual inline song data of the VST2 or AU plugin, assumingly different to VST3. This is already implemented in Renoise via "import preset..." and "export preset...", just not made available in the API for unknown reasons.
 - VST3 preset export might be wonky, because it grabs the preset data from device.active_preset_data's `<ParameterChunk>` node, assuming that this is simply the complete .vstpreset. But it might not be the case for every plugin...
@@ -287,7 +288,7 @@ For packing the tool itself, create a `build` directory and use `./build_for_mac
 
 Bitwig caches the files of a project by their name. It would load the presets of a previous export with the same names, even after importing the new one. So all the preset file names contain a timestamp of the export.
 
-#### Suggestions for the API
+#### Suggestions for the Renoise-API
 
 > `renoise.DeviceParameter.plugin_parameter_id` - int, unique VST3 parameter id provided by the plugin, is a simple index for VST2 (should be available for AudioUnit, too)
 
@@ -305,25 +306,15 @@ Bitwig caches the files of a project by their name. It would load the presets of
 
 > `renoise.InstrumentPluginDevice:import_active_preset(file_path)` - imports a plugin type format specific preset into the active preset. Just as "import preset..."
 
-#### Feel free to contribute
-
-Feel free to improve, try yourself, get in touch, and discuss it. Contact me, if you have questions or ideas.
-
-I have tested this tool so far for macOS. However, it should theoretically also work for Windows and maybe even Linux. Please report back.
-
-I've also tried to make the source code nicely readable. You know, this is important for team work, like proper function-, variable- and parameter-naming. The goal should be that a new developer can understand what's going on on-the-fly. What is the method or object actually doing?
-
 #### Source code
 
 https://github.com/Jurek-Raben/DawProject-Tool
 
 #### Uses the following libraries
 
-JSON lua by RXI
-https://github.com/rxi/json.lua?tab=readme-ov-file
+JSON lua by RXI: https://github.com/rxi/json.lua?tab=readme-ov-file
 
-xml2lua by Manoel Campos da Silva Filho, Paul Chakravarti
-https://github.com/manoelcampos/xml2lua
+xml2lua by Manoel Campos da Silva Filho, Paul Chakravarti: https://github.com/manoelcampos/xml2lua
 (extended by an optional `_order` of the child tags, since some DAWs expect the tracks before the channels)
 
 Also ProcessSlicer.
