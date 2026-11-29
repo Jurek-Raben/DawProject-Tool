@@ -10,6 +10,8 @@ Please also read my suggestions for the Renoise API below, the tool requires bin
 
 Each release contains the DAW Project Tool, the Plugin Migrator and the VST info helper tools as standalone command line tools, with one zip per platform. The tools already include the binaries.
 
+[Source code](https://github.com/Jurek-Raben/DawProject-Tool)
+
 ## Current progress
 
 #### Working so far
@@ -305,10 +307,6 @@ Bitwig caches the files of a project by their name. It would load the presets of
 
 > `renoise.InstrumentPluginDevice:import_active_preset(file_path)` - imports a plugin type format specific preset into the active preset. Just as "import preset..."
 
-#### Source code
-
-https://github.com/Jurek-Raben/DawProject-Tool
-
 #### Uses the following libraries
 
 [JSON lua by RXI](https://github.com/rxi/json.lua?tab=readme-ov-file)
@@ -321,5 +319,3 @@ Also ProcessSlicer.
 #### License
 
 [Licensed under CC Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-
-Can be changed.
