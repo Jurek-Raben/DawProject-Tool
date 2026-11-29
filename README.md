@@ -8,7 +8,7 @@ Please also read my suggestions for the Renoise API below, the tool requires bin
 
 [Automatic release builds](https://github.com/Jurek-Raben/DawProject-Tool/releases)
 
-Each release contains the DAW Project Tool, the Plugin Migrator and the VST info helper tools as standalone command line tools, with one zip per platform.
+Each release contains the DAW Project Tool, the Plugin Migrator and the VST info helper tools as standalone command line tools, with one zip per platform. The tools already include the binaries.
 
 ## Current progress
 
@@ -53,8 +53,7 @@ The master track always gets a limiter as last device, with a threshold of -0.2 
 
 ## Support my work
 
-Developing this tool took a lot of time and effort. If you'd like to support its ongoing development, you can buy me a coffee or donate here:
-https://www.paypal.com/donate/?cmd=_s-xclick&hosted_button_id=UMTW5AHN53MCG
+Developing this tool took a lot of time and effort. If you'd like to support its ongoing development, [you can buy me a coffee or donate here](https://www.paypal.com/donate/?cmd=_s-xclick&hosted_button_id=UMTW5AHN53MCG).
 
 Thanks!
 
@@ -312,15 +311,15 @@ https://github.com/Jurek-Raben/DawProject-Tool
 
 #### Uses the following libraries
 
-JSON lua by RXI: https://github.com/rxi/json.lua?tab=readme-ov-file
+[JSON lua by RXI](https://github.com/rxi/json.lua?tab=readme-ov-file)
 
-xml2lua by Manoel Campos da Silva Filho, Paul Chakravarti: https://github.com/manoelcampos/xml2lua
+[xml2lua by Manoel Campos da Silva Filho, Paul Chakravarti](https://github.com/manoelcampos/xml2lua)
 (extended by an optional `_order` of the child tags, since some DAWs expect the tracks before the channels)
 
 Also ProcessSlicer.
 
 #### License
 
-Licensed under CC Attribution-NonCommercial-ShareAlike 4.0 International - https://creativecommons.org/licenses/by-nc-sa/4.0/
+[Licensed under CC Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 Can be changed.
